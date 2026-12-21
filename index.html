@@ -28,11 +28,11 @@
 <div id="historiskPropelleringStatistikk" class="content-center row hide">
     <div class="counter">
         <h2><b id="totalToppPropell">...</b></h2>
-        <p>Flest ganger topp propell</p>
+        <p>Flest ganger topp propell (<span id="antallDagerSomToppPropell"></span>)</p>
     </div>
     <div class="counter">
         <h2><b id="totalBunnPropell">...</b></h2>
-        <p>Flest ganger minste propell</p>
+        <p>Flest ganger minste propell (<span id="antallDagerSomMinstePropell"></span>)</p>
     </div>
     <div class="counter">
         <h2><b id="totaltAntallPropellsjekker">...</b></h2>
@@ -98,33 +98,45 @@
 </div>
 
 <script type="application/javascript">
+    const API_URL = "https://api.j4d.dev/v0/twitch/propellering";
+    const navneliste = new Intl.ListFormat("nb-NO", {type: "conjunction"});
+    const formaterDager = antall => `${antall} ${antall === 1 ? "dag" : "dager"}`;
+
     const hentDagensPropellering = async () => {
         const dagensPropellering = document.querySelector("#dagensPropellering");
         const dagensMinstePropellering = document.querySelector("#dagensMinstePropellering");
         const gjennomsnittligPropellering = document.querySelector("#gjennomsnittligPropellering");
 
         try {
-            const response = await fetch("https://api.j4d.dev/streamrig/spin/daily");
+            const response = await fetch(`${API_URL}/dagens-propellering`);
+            if (response.status === 404) {
+                dagensPropellering.innerText = "Ingen propell i dag :(";
+                dagensPropellering.classList.remove("hide");
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(`Kunne ikke hente dagens propellering (HTTP ${response.status}).`);
+            }
 
-            const json = await response.json();
-
-            dagensPropellering.innerText = `Topp propell i dag er ${json.topText} med hele ${json.topPercentage}% propellering`;
-            dagensMinstePropellering.innerText = `Minste propell i dag er ${json.bottomText} med kun ${json.bottomPercentage}% propellering`;
-            gjennomsnittligPropellering.innerText = `Gjennomsnittlig propellering for ${json.spins} propeller i dag er ${json.averagePercentage}%`;
+            const {highest, lowest, count, averagePercentage} = await response.json();
+            dagensPropellering.innerText = `Topp propell i dag er ${navneliste.format(highest.chatters)} med hele ${highest.percentage}% propellering`;
+            dagensMinstePropellering.innerText = `Minste propell i dag er ${navneliste.format(lowest.chatters)} med kun ${lowest.percentage}% propellering`;
+            gjennomsnittligPropellering.innerText = `Gjennomsnittlig propellering for ${count} ${count === 1 ? "propell" : "propeller"} i dag er ${averagePercentage}%`;
+            dagensMinstePropellering.classList.remove("hide");
+            gjennomsnittligPropellering.classList.remove("hide");
         } catch (error) {
-            dagensPropellering.innerText = `Ingen propell i dag :(`;
-            dagensMinstePropellering.innerText = ``;
-            gjennomsnittligPropellering.innerText = ``;
+            dagensPropellering.innerText = "Kunne ikke hente dagens propellering.";
             console.error(error);
         }
 
         dagensPropellering.classList.remove("hide");
-        dagensMinstePropellering.classList.remove("hide");
-        gjennomsnittligPropellering.classList.remove("hide");
     };
 
     const hentHistoriskPropellering = async () => {
-        const response = await fetch("https://api.j4d.dev/streamrig/spin/history");
+        const response = await fetch(`${API_URL}/historisk-propellering`);
+        if (!response.ok) {
+            throw new Error(`Kunne ikke hente historisk propellering (HTTP ${response.status}).`);
+        }
 
         const historiskPropellering = document.querySelector("#historiskPropellering");
         const historiskPropelleringStatistikk = document.querySelector("#historiskPropelleringStatistikk");
@@ -143,14 +155,16 @@
 
         const responseJson = await response.json();
 
-        totalToppPropell.innerText = responseJson.topSpin;
-        totalBunnPropell.innerText = responseJson.bottomSpin;
-        totaltAntallPropellsjekker.innerText = responseJson.spins;
+        totalToppPropell.innerText = navneliste.format(responseJson.mostDaysAtTop.chatters) || "–";
+        totalBunnPropell.innerText = navneliste.format(responseJson.mostDaysAtBottom.chatters) || "–";
+        document.querySelector("#antallDagerSomToppPropell").innerText = formaterDager(responseJson.mostDaysAtTop.count);
+        document.querySelector("#antallDagerSomMinstePropell").innerText = formaterDager(responseJson.mostDaysAtBottom.count);
+        totaltAntallPropellsjekker.innerText = responseJson.count;
         gjennomsnitt.innerText = responseJson.averagePercentage;
         historiskPropelleringStatistikk.classList.remove("hide");
 
-        for (let i = 0; i < responseJson.topAverage.length; i++) {
-            const topAverage = responseJson.topAverage[i];
+        for (let i = 0; i < responseJson.highestAverages.length; i++) {
+            const topAverage = responseJson.highestAverages[i];
             const row = document.createElement("tr");
 
             const nummerData = document.createElement("td");
@@ -158,11 +172,11 @@
             row.appendChild(nummerData);
 
             const propellData = document.createElement("td");
-            propellData.innerText = topAverage.chatters;
+            propellData.innerText = navneliste.format(topAverage.chatters);
             row.appendChild(propellData);
 
             const gjennomsnittData = document.createElement("td");
-            gjennomsnittData.innerText = topAverage.averagePercentage;
+            gjennomsnittData.innerText = topAverage.percentage;
             row.appendChild(gjennomsnittData);
 
             toppGjennomsnittspropelleringBody.appendChild(row);
@@ -171,35 +185,35 @@
         toppGjennomsnittspropellering.classList.remove("hide");
         toppGjennomsnittspropelleringTable.classList.remove("hide");
 
-        responseJson.dailySpinSummaries.forEach(dailySpinSummary => {
+        responseJson.dailySummaries.forEach(dailySummary => {
             const row = document.createElement("tr");
 
             const dagData = document.createElement("td");
-            dagData.innerText = dailySpinSummary.day;
+            dagData.innerText = dailySummary.date;
             row.appendChild(dagData);
 
             const propellData = document.createElement("td");
-            propellData.innerText = dailySpinSummary.topText;
+            propellData.innerText = navneliste.format(dailySummary.highest.chatters);
             row.appendChild(propellData);
 
             const propelleringData = document.createElement("td");
-            propelleringData.innerText = dailySpinSummary.topPercentage;
+            propelleringData.innerText = dailySummary.highest.percentage;
             row.appendChild(propelleringData);
 
             const minstePropellData = document.createElement("td");
-            minstePropellData.innerText = dailySpinSummary.bottomText;
+            minstePropellData.innerText = navneliste.format(dailySummary.lowest.chatters);
             row.appendChild(minstePropellData);
 
             const minstePropelleringData = document.createElement("td");
-            minstePropelleringData.innerText = dailySpinSummary.bottomPercentage;
+            minstePropelleringData.innerText = dailySummary.lowest.percentage;
             row.appendChild(minstePropelleringData);
 
             const gjennomsnittligPropelleringData = document.createElement("td");
-            gjennomsnittligPropelleringData.innerText = dailySpinSummary.averagePercentage;
+            gjennomsnittligPropelleringData.innerText = dailySummary.averagePercentage;
             row.appendChild(gjennomsnittligPropelleringData);
 
             const antallPropellerData = document.createElement("td");
-            antallPropellerData.innerText = dailySpinSummary.spins;
+            antallPropellerData.innerText = dailySummary.count;
             row.appendChild(antallPropellerData);
 
             historiskPropelleringBody.appendChild(row);
