@@ -1,238 +1,123 @@
-<!DOCTYPE html>
-<html lang="nb">
+<!doctype html>
+<html lang="nb" data-color-scheme="dark" data-size="sm">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
     <title>Propelleringsstatistikk</title>
-
-    <link href="style/style.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@digdir/designsystemet-css@1.23.0/dist/src/index.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@digdir/designsystemet-css@1.23.0/dist/theme/designsystemet.css">
+    <link rel="stylesheet" href="./style/style.css">
+    <script defer src="./statistikk.js"></script>
 </head>
 <body>
-
-<div class="content-center">
-    <h1>Propelleringsstatistikk</h1>
-</div>
-
-<div class="content-center">
-    <img src="media/propell.webp" alt="Propelleringsmessig emblem">
-</div>
-
-<div class="content-center">
-    <h2 id="dagensPropellering" class="hide">Laster dagens propellering...</h2>
-    <h4 id="dagensMinstePropellering" class="hide">Laster dagens minste propellering...</h4>
-    <h5 id="gjennomsnittligPropellering" class="hide">Laster gjennomsnittlig propellering...</h5>
-</div>
-
-<div class="content-center">
-    <h2 id="historiskPropellering" class="hide">Historisk propellering</h2>
-</div>
-
-<div id="historiskPropelleringStatistikk" class="content-center row hide">
-    <div class="counter">
-        <h2><b id="totalToppPropell">...</b></h2>
-        <p>Flest ganger topp propell (<span id="antallDagerSomToppPropell"></span>)</p>
-    </div>
-    <div class="counter">
-        <h2><b id="totalBunnPropell">...</b></h2>
-        <p>Flest ganger minste propell (<span id="antallDagerSomMinstePropell"></span>)</p>
-    </div>
-    <div class="counter">
-        <h2><b id="totaltAntallPropellsjekker">...</b></h2>
-        <p>Antall propellsjekker</p>
-    </div>
-    <div class="counter">
-        <h2><b id="gjennomsnitt">...</b></h2>
-        <p>Generelt gjennomsnitt</p>
-    </div>
-</div>
-
-<div class="content-center">
-    <h5 id="toppGjennomsnittspropellering" class="hide">Topp gjennomsnittspropellering for mennesker med gjentagende propellering</h5>
-</div>
-
-<table id="toppGjennomsnittspropelleringTable" class="content-center-narrow hide">
-    <thead>
-    <tr>
-        <th>#</th>
-        <th>Propell</th>
-        <th>Gjennomsnitt</th>
-    </tr>
-    </thead>
-    <tbody id="toppGjennomsnittspropelleringBody">
-
-    </tbody>
-</table>
-
-<div class="content-center">
-    <h5 id="toppOgMinstePropellHistorisk" class="hide">Topp propell og minste propell historisk sett</h5>
-</div>
-
-<table id="historiskPropelleringTable" class="content-center hide">
-    <thead>
-    <tr>
-        <th>Dag</th>
-        <th>Topp propell</th>
-        <th>Propellering</th>
-        <th>Minste propell</th>
-        <th>Propellering</th>
-        <th>Gjennomsnitt</th>
-        <th>Antall propeller</th>
-    </tr>
-    </thead>
-    <tbody id="historiskPropelleringBody">
-
-    </tbody>
-</table>
-
-<div id="forstegir" class="content-center hide">
-    <p>
-        Propelleringen påvirkes av <a href="https://twitch.tv/forstegir">Førstegir</a> i større eller mindre grad
-    </p>
-</div>
-
-<div id="resorted" class="content-center hide">
-    <p class="x-small">
-        Takk til Resorted som fokler i DNS-en og videresender for harde fakkings livet for å holde propelldir.no og propelleringsdirektoratet.no flytende.
-    </p>
-    <p class="xx-small">
-        * Underkjølt smekk med sævsenebb ved uvettig fokling.
-    </p>
-</div>
-
-<script type="application/javascript">
-    const API_URL = "https://api.j4d.dev/v0/twitch/propellering";
-    const navneliste = new Intl.ListFormat("nb-NO", {type: "conjunction"});
-    const formaterDager = antall => `${antall} ${antall === 1 ? "dag" : "dager"}`;
-
-    const hentDagensPropellering = async () => {
-        const dagensPropellering = document.querySelector("#dagensPropellering");
-        const dagensMinstePropellering = document.querySelector("#dagensMinstePropellering");
-        const gjennomsnittligPropellering = document.querySelector("#gjennomsnittligPropellering");
-
-        try {
-            const response = await fetch(`${API_URL}/dagens-propellering`);
-            if (response.status === 404) {
-                dagensPropellering.innerText = "Ingen propell i dag :(";
-                dagensPropellering.classList.remove("hide");
-                return;
-            }
-            if (!response.ok) {
-                throw new Error(`Kunne ikke hente dagens propellering (HTTP ${response.status}).`);
-            }
-
-            const {highest, lowest, count, averagePercentage} = await response.json();
-            dagensPropellering.innerText = `Topp propell i dag er ${navneliste.format(highest.chatters)} med hele ${highest.percentage}% propellering`;
-            dagensMinstePropellering.innerText = `Minste propell i dag er ${navneliste.format(lowest.chatters)} med kun ${lowest.percentage}% propellering`;
-            gjennomsnittligPropellering.innerText = `Gjennomsnittlig propellering for ${count} ${count === 1 ? "propell" : "propeller"} i dag er ${averagePercentage}%`;
-            dagensMinstePropellering.classList.remove("hide");
-            gjennomsnittligPropellering.classList.remove("hide");
-        } catch (error) {
-            dagensPropellering.innerText = "Kunne ikke hente dagens propellering.";
-            console.error(error);
-        }
-
-        dagensPropellering.classList.remove("hide");
-    };
-
-    const hentHistoriskPropellering = async () => {
-        const response = await fetch(`${API_URL}/historisk-propellering`);
-        if (!response.ok) {
-            throw new Error(`Kunne ikke hente historisk propellering (HTTP ${response.status}).`);
-        }
-
-        const historiskPropellering = document.querySelector("#historiskPropellering");
-        const historiskPropelleringStatistikk = document.querySelector("#historiskPropelleringStatistikk");
-        const toppOgMinstePropellHistorisk = document.querySelector("#toppOgMinstePropellHistorisk");
-        const historiskPropelleringTable = document.querySelector("#historiskPropelleringTable");
-        const historiskPropelleringBody = document.querySelector("#historiskPropelleringBody");
-
-        const totalToppPropell = document.querySelector("#totalToppPropell");
-        const totalBunnPropell = document.querySelector("#totalBunnPropell");
-        const totaltAntallPropellsjekker = document.querySelector("#totaltAntallPropellsjekker");
-        const gjennomsnitt = document.querySelector("#gjennomsnitt");
-
-        const toppGjennomsnittspropellering = document.querySelector("#toppGjennomsnittspropellering");
-        const toppGjennomsnittspropelleringTable = document.querySelector("#toppGjennomsnittspropelleringTable");
-        const toppGjennomsnittspropelleringBody = document.querySelector("#toppGjennomsnittspropelleringBody");
-
-        const responseJson = await response.json();
-
-        totalToppPropell.innerText = navneliste.format(responseJson.mostDaysAtTop.chatters) || "–";
-        totalBunnPropell.innerText = navneliste.format(responseJson.mostDaysAtBottom.chatters) || "–";
-        document.querySelector("#antallDagerSomToppPropell").innerText = formaterDager(responseJson.mostDaysAtTop.count);
-        document.querySelector("#antallDagerSomMinstePropell").innerText = formaterDager(responseJson.mostDaysAtBottom.count);
-        totaltAntallPropellsjekker.innerText = responseJson.count;
-        gjennomsnitt.innerText = responseJson.averagePercentage;
-        historiskPropelleringStatistikk.classList.remove("hide");
-
-        for (let i = 0; i < responseJson.highestAverages.length; i++) {
-            const topAverage = responseJson.highestAverages[i];
-            const row = document.createElement("tr");
-
-            const nummerData = document.createElement("td");
-            nummerData.innerText = i + 1;
-            row.appendChild(nummerData);
-
-            const propellData = document.createElement("td");
-            propellData.innerText = navneliste.format(topAverage.chatters);
-            row.appendChild(propellData);
-
-            const gjennomsnittData = document.createElement("td");
-            gjennomsnittData.innerText = topAverage.percentage;
-            row.appendChild(gjennomsnittData);
-
-            toppGjennomsnittspropelleringBody.appendChild(row);
-        }
-
-        toppGjennomsnittspropellering.classList.remove("hide");
-        toppGjennomsnittspropelleringTable.classList.remove("hide");
-
-        responseJson.dailySummaries.forEach(dailySummary => {
-            const row = document.createElement("tr");
-
-            const dagData = document.createElement("td");
-            dagData.innerText = dailySummary.date;
-            row.appendChild(dagData);
-
-            const propellData = document.createElement("td");
-            propellData.innerText = navneliste.format(dailySummary.highest.chatters);
-            row.appendChild(propellData);
-
-            const propelleringData = document.createElement("td");
-            propelleringData.innerText = dailySummary.highest.percentage;
-            row.appendChild(propelleringData);
-
-            const minstePropellData = document.createElement("td");
-            minstePropellData.innerText = navneliste.format(dailySummary.lowest.chatters);
-            row.appendChild(minstePropellData);
-
-            const minstePropelleringData = document.createElement("td");
-            minstePropelleringData.innerText = dailySummary.lowest.percentage;
-            row.appendChild(minstePropelleringData);
-
-            const gjennomsnittligPropelleringData = document.createElement("td");
-            gjennomsnittligPropelleringData.innerText = dailySummary.averagePercentage;
-            row.appendChild(gjennomsnittligPropelleringData);
-
-            const antallPropellerData = document.createElement("td");
-            antallPropellerData.innerText = dailySummary.count;
-            row.appendChild(antallPropellerData);
-
-            historiskPropelleringBody.appendChild(row);
-        });
-
-        historiskPropellering.classList.remove("hide");
-        toppOgMinstePropellHistorisk.classList.remove("hide");
-        historiskPropelleringTable.classList.remove("hide");
-    };
-
-    document.addEventListener("DOMContentLoaded", () => {
-        Promise.all([
-            hentDagensPropellering(),
-            hentHistoriskPropellering()
-        ]).then(() => {
-            document.querySelector("#forstegir").classList.remove("hide");
-            document.querySelector("#resorted").classList.remove("hide");
-        }).catch(reason => console.error(`Initial load failed. Reason: ${reason}`));
-    });
-</script>
+<header>
+    <h1 class="ds-heading">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path id="blade" d="M21 18C15 9 20 1 30 2c5 1 4 6 1 10l-5 6z"/>
+            <use href="#blade" transform="rotate(120 24 24)"/>
+            <use href="#blade" transform="rotate(240 24 24)"/>
+            <circle cx="24" cy="24" r="4"/>
+        </svg>
+        Propelleringsstatistikk
+    </h1>
+</header>
+<main>
+    <section id="today" class="ds-card" aria-labelledby="todayTitle">
+        <div class="dial">
+            <div class="ring">
+                <button id="motion" aria-label="Sett animasjonen på pause" title="Sett animasjonen på pause" class="ds-focus">
+                    <img src="./media/propell.webp" width="128" height="128" alt="Propelleringsmessig emblem">
+                    <canvas width="128" height="128" hidden></canvas>
+                </button>
+            </div>
+        </div>
+        <div class="readings">
+            <h2 class="ds-heading" id="todayTitle">Dagens propellering</h2>
+            <p id="todayStatus" role="status">Henter dagens propellering …</p>
+            <button class="ds-button" id="todayRetry" hidden>Prøv igjen</button>
+            <div id="todayData" hidden>
+                <div class="average">
+                    <strong id="todayAverage"></strong>
+                    <div>i gjennomsnitt<br><span id="todayCount"></span></div>
+                </div>
+                <div class="extremes">
+                    <div>
+                        <span class="label">Topp propell</span>
+                        <strong id="topPercent" class="high"></strong>
+                        <span id="topNames"></span>
+                    </div>
+                    <div>
+                        <span class="label">Minste propell</span>
+                        <strong id="bottomPercent" class="low"></strong>
+                        <span id="bottomNames"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <a class="profile ds-focus" href="./profil/">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M2 21v-1a7 7 0 0 1 11-5.75M15 21v-3m4 3v-7m4 7V10"/>
+        </svg>
+        <span>Sjekk ut din <strong>Personlige PropelleringsProfil</strong></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </a>
+    <section aria-labelledby="historyTitle">
+        <h2 id="historyTitle" class="ds-heading">Historisk propellering</h2>
+        <p id="historyStatus" role="status">Henter historikken …</p>
+        <button id="historyRetry" class="ds-button" hidden>Prøv igjen</button>
+        <div id="historyData" hidden>
+            <dl class="totals">
+                <div><dt>Propellsjekker</dt><dd id="total"></dd></div>
+                <div><dt>Gjennomsnitt</dt><dd id="average"></dd></div>
+                <div><dt>Flest dager på topp</dt><dd id="mostTop"></dd></div>
+                <div><dt>Flest dager på bunn</dt><dd id="mostBottom"></dd></div>
+            </dl>
+            <div class="toolbar">
+                <div role="group" aria-label="Vis statistikk">
+                    <button class="ds-button" id="daysButton" aria-controls="days" aria-pressed="true">Dag for dag</button>
+                    <button class="ds-button" id="ranksButton" aria-controls="ranks" aria-pressed="false">Toppliste</button>
+                </div>
+                <input class="ds-input" id="search" type="search" aria-label="Søk etter navn eller dato" placeholder="Søk etter navn eller dato …">
+            </div>
+            <div id="days">
+                <table class="ds-table">
+                    <caption class="ds-sr-only">Daglig propellering</caption>
+                    <thead><tr>
+                        <th scope="col">Dato</th>
+                        <th scope="col">Topp propell</th>
+                        <th scope="col">Minste propell</th>
+                        <th scope="col">Gjennomsnitt</th>
+                        <th scope="col">Antall</th>
+                    </tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="ranks" hidden>
+                <p>Høyeste gjennomsnitt blant propeller med flere propellsjekker.</p>
+                <table class="ds-table">
+                    <caption class="ds-sr-only">Toppliste for gjennomsnittlig propellering</caption>
+                    <thead><tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Propell</th>
+                        <th scope="col">Snitt</th>
+                    </tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <p id="results" role="status"></p>
+            <button class="ds-button" data-variant="secondary" id="more" hidden>Vis flere dager</button>
+        </div>
+    </section>
+</main>
+<footer>
+    <p>Propelleringen påvirkes av <a class="ds-link" href="https://twitch.tv/forstegir">Førstegir</a> i større eller mindre grad</p>
+    <p>Takk til Resorted som fokler i DNS-en og videresender for harde fakkings livet for å holde propelldir.no og propelleringsdirektoratet.no flytende.</p>
+    <small>* Underkjølt smekk med sævsenebb ved uvettig fokling.</small>
+</footer>
 </body>
 </html>
